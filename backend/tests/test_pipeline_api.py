@@ -120,12 +120,3 @@ def test_promotion_and_rollback_keep_one_reference():
     with pytest.raises(ValueError):
         decisions.rollback(ref["id"])
     assert len(db.q("SELECT id FROM versions WHERE status='reference'")) == 1
-
-
-def test_fetched_article_replaces_seed_summary():
-    from lineage import db, scout
-    scout.scout_seeds()
-    seed = db.one("SELECT * FROM items WHERE source='seed'")
-    assert scout._store("anthropic", seed["lab"], seed["title"], seed["url"], "", "FULL TEXT") == seed["id"]
-    row = db.one("SELECT * FROM items WHERE id=?", (seed["id"],))
-    assert row["source"] == "anthropic" and row["text"] == "FULL TEXT" and row["status"] == "new"

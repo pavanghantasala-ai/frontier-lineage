@@ -26,7 +26,7 @@ def run_cycle(models=None, runs=2, max_cards=3, live=False, seeds=True, max_extr
             raise RuntimeError("no working models: check API keys and credit")
         _log(f"cycle: models={[m.id for m in ms]} runs={runs} live={live}")
         lineage_store.reference()
-        if seeds:
+        if seeds and not live:
             _log(f"scout: {len(scout.scout_seeds())} seed items added")
         if live:
             _log(f"scout: {len(scout.scout_live(log=_log))} live items added")
