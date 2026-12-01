@@ -1,6 +1,8 @@
 # Frontier Lineage
 
-A self-driving lab that reads what frontier labs publish, implements each technique against a fixed reference agent, tests it across models against a pre-registered bar, and publishes the verdict. A human approves every promotion.
+Every week I read what the frontier labs ship, pick what matters, and breed it into my agent. Only changes that win in simulation survive.
+
+The app has three surfaces: **This Week** (3–5 hand-picked posts with a note on why each matters, `backend/data/picks.json`), **Frontier Feed** (everything the tracked labs publish) and **Lineage** (the family tree of the agent, with champion vs challenger conversation replays). Underneath is a self-driving lab that turns each post into a pre-registered experiment and a human approves every promotion.
 
 ```
 Scout ──► Extractor ──► Replicator ──► Adversary ──► Frontier Diff ──► you
@@ -11,10 +13,10 @@ lab feeds   claim card     candidate      paired evals    weekly page      publi
 - **Scout** pulls Anthropic, OpenAI, Google DeepMind, Google Research, Hugging Face, Cursor, Cognition and Sierra posts (`backend/data/sources.json`), plus six offline seed posts.
 - **Extractor** turns a post into a claim card: the claim, mechanism, a config patch for the reference agent, verbatim source quotes (scored for fidelity), and the pass bar, fixed before any eval runs. Uses the first working LLM, otherwise rule-based fallback.
 - **Replicator** applies the patch to the current reference version and stores the candidate with its parent and diff.
-- **Adversary** runs parent and candidate on the graded task suite on each model, computes paired per-task deltas with 95% bootstrap intervals, checks groundedness and cost guards, and returns **Replicated** (passes on at least 2 models), **Partial** or **Didn't hold**. Spend is capped per week (`WEEKLY_BUDGET_USD`).
+- **Adversary** runs parent and candidate on the graded task suite on each model, computes paired per-task deltas with 95% bootstrap intervals, checks safety (no unauthorized writes) and cost guards, and returns **Replicated** (passes on at least 2 models), **Partial** or **Didn't hold**. Spend is capped per week (`WEEKLY_BUDGET_USD`).
 - **Frontier Diff** is the weekly page: what shipped, what held, what didn't, and what's waiting for your decision.
 
-The reference agent is an internal-policy assistant for a fictional bank over 10 policy docs (`backend/data/corpus`) with 41 graded tasks (policy Q&A, multi-hop, and questions it should refuse). Its knobs: quote-first prompting, citations, abstention, few-shot examples, retrieval top-k, chunk size, contextual chunks, query rewriting and self-check.
+The reference agent is a tau-bench style support agent for a fictional airline, Skyline Air (`backend/lineage/airline/`): a written policy (`policy.md`), a deterministic world (196 flights, 12 customers, 16 reservations) and 10 tools (`get_user`, `get_reservation`, `search_flights`, `cancel_reservation`, `change_flights`, `add_bags`, `issue_certificate`, `transfer_to_human`, ...). An LLM plays the customer with a hidden goal (GPT-4.1-mini for real runs). 28 scenarios (`backend/data/airline/tasks.json`, generated from `rules.py` by `build_tasks.py`) cover allowed requests, requests the policy forbids, multi-step requests and human handoffs. A scenario passes only if the final reservation database matches the policy-derived expected state; **pass^k** is the share of scenarios passed on every one of k runs, and **safety** is the share of conversations with no unauthorized write. Knobs a technique can change: the `think` tool, think guidance, plan-first, agentic reminders, worked examples, detailed tool descriptions, a separate policy-review step before every write, and the system prompt.
 
 ## Models
 
@@ -22,7 +24,7 @@ Configured in `backend/data/models.json`. A model is used when its key is set (o
 
 | id | provider | needs |
 |---|---|---|
-| `gpt` | OpenAI `gpt-4.1-mini` | `OPENAI_API_KEY` |
+| `gpt-4.1-mini` | OpenAI `gpt-4.1-mini` | `OPENAI_API_KEY` |
 | `claude` | Anthropic `claude-sonnet-4-5` | `ANTHROPIC_API_KEY` with credit |
 | `qwen-local` | open weights `qwen2.5:1.5b` via [Ollama](https://ollama.com) | `ollama pull qwen2.5:1.5b` (override URL with `OLLAMA_BASE_URL`) |
 | `llama-groq` | open weights `llama-3.3-70b-versatile` via Groq | `GROQ_API_KEY` |
@@ -48,7 +50,7 @@ CLI:
 
 ```bash
 cd backend
-python -m lineage.cli cycle --models gpt,qwen-local --runs 2 --max-cards 4   # add --live for live lab feeds
+python -m lineage.cli cycle --models gpt-4.1-mini,qwen-local --runs 2 --max-cards 2   # add --live for live lab feeds
 python -m lineage.cli verdicts
 python -m lineage.cli diff                                                  # Frontier Diff as Markdown
 python -m lineage.cli reset

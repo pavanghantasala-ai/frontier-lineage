@@ -9,7 +9,7 @@ concurrency: weekly-cycle
 jobs:
   cycle:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,7 +25,7 @@ jobs:
       - name: Run the cycle
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: cd backend && python -u -m lineage.cli cycle --models gpt,qwen-local --runs 2 --max-cards 4 --live
+        run: cd backend && python -u -m lineage.cli cycle --models gpt-4.1-mini,qwen-local --runs 2 --max-cards 2 --live
       - name: Save lab state
         if: ${{ !cancelled() }}
         run: |
