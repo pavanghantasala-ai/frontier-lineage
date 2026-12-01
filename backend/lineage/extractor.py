@@ -22,7 +22,7 @@ Return a single JSON object, no prose:
  "effort": "low"|"medium"|"high",
  "expected_impact": 1-5,
  "testable": bool,                 // true only if expressible with the knobs above
- "config_patch": {{"knob.name": value}},   // ONE technique, minimal change
+ "config_patch": {{"knob.name": value}},   // ONLY the knobs for the post's central technique, usually 1 (think tool + its guidance count as 1). Never model_params.
  "untestable_reason": str,
  "source_quotes": [str]}}           // up to 3 sentences copied VERBATIM from the post that support the claim
 
@@ -62,6 +62,30 @@ def extract_rules(item):
                     "config_patch": patch, "untestable_reason": "", "source_quotes": _sentences_with(item["text"], pattern),
                     "extractor": "rules"}
     return {"is_technique": False, "title": item["title"], "extractor": "rules"}
+
+
+def rule_patch(text):
+    for pattern, patch, _ in RULES:
+        if re.search(pattern, text, re.I):
+            return dict(patch)
+    return None
+
+
+def narrow(card):
+    """LLMs tend to bundle every idea in a post into one patch, which makes the test unattributable.
+    Keep one technique: the known mapping for the card's own claim, otherwise mark it untestable."""
+    patch = card.get("config_patch") or {}
+    if not patch:
+        return card
+    known = rule_patch(" ".join(str(card.get(k, "")) for k in ("title", "claim", "mechanism")))
+    bundled = len(patch) > 2 or any(k.startswith("model_params.") for k in patch)
+    if known and (bundled or not set(patch) & set(known)):
+        card["llm_patch"], card["config_patch"] = patch, known
+        card["patch_note"] = "Narrowed to the single technique named in the claim."
+    elif bundled:
+        card["llm_patch"], card["config_patch"] = patch, {}
+        card["untestable_reason"] = "The extracted change bundled several techniques, so a result couldn't be attributed to one."
+    return card
 
 
 def extract_llm(item, model):
@@ -110,6 +134,7 @@ def extract_item(item, log=print):
     if not card.get("is_technique"):
         db.update("items", item["id"], status="not_technique")
         return None
+    narrow(card)
     patch, errors = validate_patch(card.get("config_patch"))
     card["config_patch"] = patch
     if errors:

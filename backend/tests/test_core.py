@@ -70,3 +70,17 @@ def test_paired_delta_ci():
     d = evals.paired_delta(p, c)
     assert abs(d["delta"] - 0.75) < 1e-9 and d["ci_low"] > 0
     assert len(evals.regressions(c, p)) == 15
+
+
+def test_extractor_narrows_bundled_patches():
+    from lineage.extractor import narrow
+    c = narrow({"title": "The think tool", "claim": "A think tool helps", "mechanism": "",
+                "config_patch": {"tools.think": True, "prompt.few_shot": 2, "reasoning.policy_check": True, "model_params.temperature": 0.2}})
+    assert c["config_patch"] == {"tools.think": True, "prompt.think_guidance": True}
+    c = narrow({"title": "Tool design", "claim": "Better tool descriptions reduce errors", "mechanism": "",
+                "config_patch": {"prompt.agentic_reminders": True}})
+    assert c["config_patch"] == {"tools.detailed_descriptions": True}
+    c = narrow({"title": "x", "claim": "y", "mechanism": "", "config_patch": {"prompt.plan_first": True, "prompt.few_shot": 2, "tools.think": True}})
+    assert c["config_patch"] == {}
+    c = narrow({"title": "x", "claim": "y", "mechanism": "", "config_patch": {"prompt.few_shot": 2}})
+    assert c["config_patch"] == {"prompt.few_shot": 2}
