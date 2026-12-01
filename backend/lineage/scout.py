@@ -64,7 +64,12 @@ def list_source(src, limit):
 
 
 def _store(source, lab, title, url, published, text):
-    if db.one("SELECT id FROM items WHERE url=?", (url,)):
+    """Seeds are summaries: when the real article is fetched, it replaces the summary and is re-extracted."""
+    existing = db.one("SELECT id, source FROM items WHERE url=?", (url,))
+    if existing and existing["source"] == "seed" and source != "seed":
+        db.update("items", existing["id"], source=source, text=text, fetched_at=db.now(), status="new")
+        return existing["id"]
+    if existing:
         return None
     return db.insert("items", source=source, lab=lab, title=title, url=url, published=published, fetched_at=db.now(), text=text)
 
@@ -78,7 +83,7 @@ def scout_live(per_source=5, log=print):
             log(f"scout: {src['id']} failed: {e}")
             continue
         for e in entries:
-            if not e["url"] or db.one("SELECT id FROM items WHERE url=?", (e["url"],)):
+            if not e["url"] or db.one("SELECT id FROM items WHERE url=? AND source != 'seed'", (e["url"],)):
                 continue
             try:
                 html = _get(e["url"])
@@ -100,7 +105,7 @@ def scout_seeds():
 
 
 def ingest_url(url, lab="Manual"):
-    existing = db.one("SELECT id FROM items WHERE url=?", (url,))
+    existing = db.one("SELECT id FROM items WHERE url=? AND source != 'seed'", (url,))
     if existing:
         return existing["id"]
     html = _get(url)
