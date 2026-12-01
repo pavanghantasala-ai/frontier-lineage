@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import db, decisions, frontier_diff, lineage_store, pipeline, scout
+from . import db, decisions, frontier_diff, lineage_store, picks, pipeline, scout
 from .adversary import WEEKLY_BUDGET_USD, spend_this_week
 from .config import KNOBS
 from .evals import load_tasks
@@ -43,6 +43,11 @@ class DecisionReq(BaseModel):
 
 class RollbackReq(BaseModel):
     version_id: int
+    note: str = ""
+
+
+class PickReq(BaseModel):
+    item_id: int
     note: str = ""
 
 
@@ -89,8 +94,9 @@ def start_cycle(req: CycleReq):
 @app.get("/api/items")
 def items():
     return db.q("""SELECT i.id, i.source, i.lab, i.title, i.url, i.published, i.fetched_at, i.status,
-                   c.id AS card_id, v.verdict
+                   c.id AS card_id, v.verdict, p.id AS pick_id
                    FROM items i LEFT JOIN cards c ON c.item_id = i.id LEFT JOIN verdicts v ON v.card_id = c.id
+                   LEFT JOIN picks p ON p.item_id = i.id
                    ORDER BY i.id DESC""")
 
 
@@ -167,6 +173,25 @@ def rollback(req: RollbackReq):
         decisions.rollback(req.version_id, req.note)
     except ValueError as e:
         raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@app.get("/api/picks")
+def list_picks():
+    return picks.weeks()
+
+
+@app.post("/api/picks", dependencies=[Depends(operator)])
+def add_pick(req: PickReq):
+    try:
+        return {"id": picks.pick(req.item_id, req.note)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/picks/{pick_id}", dependencies=[Depends(operator)])
+def remove_pick(pick_id: int):
+    picks.unpick(pick_id)
     return {"ok": True}
 
 

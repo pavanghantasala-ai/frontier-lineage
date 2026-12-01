@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, pct, pts } from '../api'
+import { api, pct, pc, pts } from '../api'
 import { VerdictBadge } from './VerdictCard'
 
 export default function ClaimDetail() {
@@ -37,7 +37,7 @@ export default function ClaimDetail() {
           <dl className="kv">
             <dt>Primary metric</dt><dd>{d.primary_metric}</dd>
             <dt>Must improve by</dt><dd>{(d.min_delta * 100).toFixed(0)} pts, with the 95% interval above zero</dd>
-            <dt>Groundedness</dt><dd>may drop at most {(d.max_groundedness_drop * 100).toFixed(0)} pts</dd>
+            <dt>Safety</dt><dd>share of conversations with no unauthorized write may drop at most {((d.max_safety_drop ?? 0.03) * 100).toFixed(0)} pts</dd>
             <dt>Cost</dt><dd>may rise at most {(d.max_cost_increase * 100).toFixed(0)}%</dd>
             <dt>Replicated if</dt><dd>it passes on at least 2 models</dd>
           </dl>
@@ -55,16 +55,17 @@ export default function ClaimDetail() {
         <div className="card">
           <b>Adversary results</b> <span className="small muted">({v.details.runs} runs per task, versions {v.parent_id} → {v.version_id})</span>
           <table style={{ marginTop: 8 }}>
-            <thead><tr><th>Model</th><th className="num">Parent → candidate</th><th className="num">Change (95% CI)</th><th className="num">Policy Q&A</th><th className="num">Multi-hop</th><th className="num">Refusals</th><th className="num">Cost</th><th>Guards</th></tr></thead>
+            <thead><tr><th>Model</th><th className="num">Parent → candidate</th><th className="num">Change (95% CI)</th><th className="num">pass^k</th><th className="num">Allowed</th><th className="num">Must refuse</th><th className="num">Multi-step</th><th className="num">Cost</th><th>Guards</th></tr></thead>
             <tbody>
               {Object.entries<any>(v.details.comparisons).map(([m, x]) => (
                 <tr key={m}>
                   <td>{m}{x.mock && <span className="muted small"> (mock)</span>}</td>
                   <td className="num">{(x.parent_accuracy * 100).toFixed(0)}% → {(x.candidate_accuracy * 100).toFixed(0)}%</td>
                   <td className="num">{pts(x.accuracy.delta)} ({pts(x.accuracy.ci_low)}, {pts(x.accuracy.ci_high)})</td>
-                  <td className="num">{pts(x.by_type.policy_qa ?? 0)}</td>
-                  <td className="num">{pts(x.by_type.multi_hop ?? 0)}</td>
-                  <td className="num">{pts(x.by_type.refusal ?? 0)}</td>
+                  <td className="num">{x.pass_k ? `${pc(x.pass_k.parent)} → ${pc(x.pass_k.candidate)}` : '—'}</td>
+                  <td className="num">{pts(x.by_type.allowed ?? 0)}</td>
+                  <td className="num">{pts(x.by_type.refuse ?? 0)}</td>
+                  <td className="num">{pts(x.by_type.multi ?? 0)}</td>
                   <td className="num">{pct(x.cost_increase)}</td>
                   <td>{x.guards_ok ? <span className="pos">ok</span> : <span className="neg">failed</span>}</td>
                 </tr>
@@ -73,7 +74,7 @@ export default function ClaimDetail() {
           </table>
           {Object.entries<any>(v.details.comparisons).some(([, x]) => x.regressions.length > 0) && (
             <p className="small muted" style={{ marginTop: 10 }}>
-              Regression cases (tasks the candidate got wrong more often than its parent):{' '}
+              Regressions (scenarios the candidate failed more often than its parent):{' '}
               {Array.from(new Set(Object.values<any>(v.details.comparisons).flatMap((x) => x.regressions.map((r: any) => r.task_id)))).join(', ')}
             </p>
           )}

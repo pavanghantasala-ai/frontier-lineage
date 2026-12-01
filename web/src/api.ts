@@ -3,7 +3,8 @@ export type ModelResult = {
   ci_low: number
   ci_high: number
   cost_increase: number
-  groundedness_delta: number
+  safety_delta: number
+  pass_k: { parent: number; candidate: number } | null
   mock: boolean
   regressions: number
 }
@@ -91,6 +92,38 @@ export type Item = {
   status: string
   card_id: number | null
   verdict: string | null
+  pick_id: number | null
+}
+
+export type Pick = {
+  id: number
+  week: string
+  note: string
+  item_id: number
+  lab: string
+  title: string
+  url: string
+  published: string | null
+  card_id: number | null
+  verdict: string | null
+  decision: string | null
+  version_id: number | null
+}
+
+export type Turn = { role: string; content: string; tool_calls?: { name: string; arguments: Record<string, unknown> }[] }
+
+export type Episode = {
+  instruction: string
+  correct: boolean
+  ended: string
+  blocked: number
+  writes: { tool: string; args: Record<string, unknown> }[]
+  unauthorized: unknown[]
+  transcript: Turn[]
+}
+
+export type VersionDetail = Version & {
+  evals: { id: number; model_id: string; runs: number; metrics: Record<string, any>; samples: Record<string, Episode>; created_at: string }[]
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -124,6 +157,10 @@ export const api = {
   cards: () => req<Card[]>('/api/cards'),
   card: (id: number) => req<any>(`/api/cards/${id}`),
   versions: () => req<Version[]>('/api/versions'),
+  version: (id: number) => req<VersionDetail>(`/api/versions/${id}`),
+  picks: () => req<{ week: string; picks: Pick[] }[]>('/api/picks'),
+  pick: (item_id: number, note: string) => req('/api/picks', { method: 'POST', body: JSON.stringify({ item_id, note }) }),
+  unpick: (id: number) => req(`/api/picks/${id}`, { method: 'DELETE' }),
   ledger: () => req<any[]>('/api/ledger'),
   items: () => req<Item[]>('/api/items'),
   startCycle: (body: { models?: string[]; runs: number; max_cards: number; live: boolean; seeds: boolean }) =>
@@ -135,4 +172,5 @@ export const api = {
 }
 
 export const pts = (x: number) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`
+export const pc = (x: number | undefined) => (x == null ? '—' : `${(x * 100).toFixed(0)}%`)
 export const pct = (x: number) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(0)}%`

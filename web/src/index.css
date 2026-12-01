@@ -52,3 +52,31 @@ label { font-size:13px; }
 .tree-indent { display:inline-block; color:#b0b6bf; font-family: ui-monospace, monospace; }
 @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; } .status-pill { margin-left:0; } }
 .intro { font-size:14px; line-height:1.5; }
+.hero h1 { font-size:28px; line-height:1.25; max-width:820px; margin:18px 0 8px; }
+.hero .sub { max-width:820px; font-size:15px; line-height:1.55; }
+.eyebrow { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
+.champ { border-color:#b9d8c1; background:linear-gradient(180deg,#f3fbf5,#fff); }
+.pick .lab { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); min-width:90px; }
+.pick .note { margin:8px 0 0; font-size:14px; line-height:1.55; color:#2a2f36; }
+.star { color:#e0a800; font-size:16px; }
+.tree { display:flex; flex-direction:column; gap:10px; }
+.node { background:#fff; border:1px solid var(--line); border-left:4px solid #cfd4da; border-radius:10px; padding:12px 14px; }
+.node.reference { border-left-color:var(--green); }
+.node.candidate { border-left-color:var(--accent); }
+.node.rejected, .node.superseded { opacity:.75; }
+.vlabel { font-size:16px; min-width:34px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.chip { background:#eef1ff; color:#2c3e9a; padding:2px 8px; border-radius:6px; }
+.scores { display:flex; gap:18px; flex-wrap:wrap; margin-top:8px; color:var(--muted); }
+.badge.rejected { background:#fdecec; color:var(--red); }
+.badge.retired { background:#eef0f3; }
+.replay { margin-top:12px; border-top:1px solid var(--line); padding-top:12px; }
+.replay h3 { font-size:14px; margin:6px 0; }
+.replay select { font:inherit; font-size:13px; padding:4px 6px; margin-left:6px; border:1px solid var(--line); border-radius:6px; }
+.chat { display:flex; flex-direction:column; gap:6px; max-height:560px; overflow:auto; padding-right:4px; }
+.bubble { padding:8px 10px; border-radius:10px; font-size:13px; line-height:1.45; max-width:92%; }
+.bubble.user { background:#f1f3f5; align-self:flex-start; }
+.bubble.assistant { background:#eef4ff; align-self:flex-end; }
+.call { display:block; margin-top:4px; background:#fff; border:1px solid #d6def0; padding:3px 6px; border-radius:6px; white-space:pre-wrap; word-break:break-word; }
+.call.think { background:#fffbea; border-color:#f0dc9a; }
+.tool-result { font-size:11px; max-height:90px; margin:0; color:#4a5260; }

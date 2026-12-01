@@ -1,7 +1,7 @@
 """One cycle of the loop: Scout -> Extractor -> Replicator -> Adversary. Humans decide in the Frontier Diff."""
 import threading
 
-from . import db, extractor, lineage_store, scout
+from . import db, extractor, lineage_store, picks, scout
 from .adversary import over_budget, test_card
 from .providers import default_eval_models, get_models, healthy
 
@@ -30,6 +30,9 @@ def run_cycle(models=None, runs=2, max_cards=3, live=False, seeds=True, max_extr
             _log(f"scout: {len(scout.scout_seeds())} seed items added")
         if live:
             _log(f"scout: {len(scout.scout_live(log=_log))} live items added")
+        n = picks.load_seed()
+        if n:
+            _log(f"picks: {n} reading picks added")
         extractor.reset_failures()
         new_items = db.q("SELECT * FROM items WHERE status='new' ORDER BY id LIMIT ?", (max_extract,))
         for item in new_items:

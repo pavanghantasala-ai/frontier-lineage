@@ -132,3 +132,21 @@ def test_promotion_requeues_candidates_tested_on_old_reference():
         assert db.one("SELECT decision FROM verdicts WHERE id=?", (s["id"],))["decision"] == "superseded"
         assert db.one("SELECT status FROM cards WHERE id=?", (s["card_id"],))["status"] == "ready"
         assert lineage_store.replicate(s["card_id"]) is not None or db.one("SELECT status FROM cards WHERE id=?", (s["card_id"],))["status"] == "already_in_reference"
+
+
+def test_picks_flow(monkeypatch):
+    monkeypatch.setenv("LINEAGE_ADMIN_TOKEN", "t0ken")
+    from lineage import scout
+    from lineage.api import app
+    scout.scout_seeds()
+    with TestClient(app) as client:
+        item = client.get("/api/items").json()[0]
+        assert client.post("/api/picks", json={"item_id": item["id"], "note": "x"}).status_code == 401
+        auth = {"X-Admin-Token": "t0ken"}
+        assert client.post("/api/picks", json={"item_id": item["id"], "note": "why"}, headers=auth).status_code == 200
+        weeks = client.get("/api/picks").json()
+        assert weeks[0]["picks"][0]["note"] == "why"
+        assert client.delete(f"/api/picks/{weeks[0]['picks'][0]['id']}", headers=auth).status_code == 200
+        assert client.get("/api/picks").json() == []
+    from lineage import picks
+    assert picks.load_seed() == 3

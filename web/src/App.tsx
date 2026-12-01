@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { api, STATIC, type Status } from './api'
 import Research from './pages/Research'
+import ThisWeek from './pages/ThisWeek'
 import DiffPage from './pages/DiffPage'
 import Scoreboard from './pages/Scoreboard'
 import Claims from './pages/Claims'
@@ -37,14 +38,14 @@ export default function App() {
     <div className="shell">
       <header className="top">
         <div className="brand">
-          Frontier Lineage<small>Replicating frontier lab techniques, one verdict at a time</small>
+          Frontier Lineage<small>What the labs ship, tested on my agent</small>
         </div>
         <nav>
-          <NavLink to="/" end>Frontier Diff</NavLink>
-          <NavLink to="/research">Research</NavLink>
-          <NavLink to="/scoreboard">{STATIC ? 'Verdicts' : 'Scoreboard'}</NavLink>
-          <NavLink to="/claims">Claims</NavLink>
+          <NavLink to="/" end>This Week</NavLink>
+          <NavLink to="/feed">Frontier Feed</NavLink>
           <NavLink to="/lineage">Lineage</NavLink>
+          <NavLink to="/experiments">Experiments</NavLink>
+          <NavLink to="/scoreboard">Verdicts</NavLink>
           <NavLink to="/ledger">Ledger</NavLink>
         </nav>
         {status && (
@@ -55,14 +56,10 @@ export default function App() {
           </div>
         )}
       </header>
-      {STATIC && (
-        <div className="card intro">
-          <b>Live, read-only view of my lab.</b> Each week it reads what Anthropic, OpenAI, Google DeepMind and other labs
-          publish, turns each technique into a testable claim, applies it to my reference agent, and checks whether it
-          measurably helps on GPT-4.1-mini and the open-weights Qwen 2.5. I review every verdict before a change is
-          promoted.{' '}
+      {STATIC && status?.exported_at && (
+        <div className="small muted intro">
+          Read-only view of my lab, updated {status.exported_at.slice(0, 10)}.{' '}
           <a href="https://pavanghantasala.com/lab/posts/frontier-lineage.html">How it works →</a>
-          {status?.exported_at && <span className="muted small"> · Updated {status.exported_at.slice(0, 10)}</span>}
         </div>
       )}
       {mockOnly && (
@@ -72,8 +69,10 @@ export default function App() {
         </div>
       )}
       <Routes>
-        <Route path="/" element={<>{!STATIC && <RunPanel status={status} />}<DiffPage key={tick} /></>} />
+        <Route path="/" element={<ThisWeek key={tick} />} />
+        <Route path="/feed" element={<Research key={tick} />} />
         <Route path="/research" element={<Research key={tick} />} />
+        <Route path="/experiments" element={<>{!STATIC && <RunPanel status={status} />}<DiffPage key={tick} /></>} />
         <Route path="/scoreboard" element={<Scoreboard key={tick} />} />
         <Route path="/claims" element={<Claims key={tick} />} />
         <Route path="/claims/:id" element={<ClaimDetail />} />
