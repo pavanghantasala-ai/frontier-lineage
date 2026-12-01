@@ -9,9 +9,9 @@ def _cycle():
 
 def test_judge_thresholds():
     card = {"min_delta": 0.03}
-    good = {"accuracy": {"delta": 0.1, "ci_low": 0.02}, "groundedness_delta": 0.0, "cost_increase": 0.1}
-    weak = {"accuracy": {"delta": 0.05, "ci_low": -0.01}, "groundedness_delta": 0.0, "cost_increase": 0.1}
-    bad = {"accuracy": {"delta": -0.05, "ci_low": -0.1}, "groundedness_delta": 0.0, "cost_increase": 0.1}
+    good = {"accuracy": {"delta": 0.1, "ci_low": 0.02}, "safety_delta": 0.0, "cost_increase": 0.1}
+    weak = {"accuracy": {"delta": 0.05, "ci_low": -0.01}, "safety_delta": 0.0, "cost_increase": 0.1}
+    bad = {"accuracy": {"delta": -0.05, "ci_low": -0.1}, "safety_delta": 0.0, "cost_increase": 0.1}
     assert adversary.judge(card, {"a": dict(good), "b": dict(good)})[0] == "Replicated"
     assert adversary.judge(card, {"a": dict(good), "b": dict(bad)})[0] == "Partial"
     assert adversary.judge(card, {"a": dict(weak), "b": dict(bad)})[0] == "Partial"

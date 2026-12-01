@@ -3,8 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-CORPUS = DATA / "corpus"
-TASKS = DATA / "tasks.jsonl"
+TASKS = DATA / "airline" / "tasks.json"
 MODELS = DATA / "models.json"
 SOURCES = DATA / "sources.json"
 SEEDS = DATA / "seed_items.json"

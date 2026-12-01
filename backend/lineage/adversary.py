@@ -24,7 +24,7 @@ def estimate_cost(parent, models, runs):
         if m.is_mock:
             continue
         cached = db.one("SELECT metrics FROM evals WHERE version_id=? AND model_id=? ORDER BY id DESC", (parent["id"], m.id))
-        per_task = cached["metrics"]["cost_per_task"] if cached else 0.003
+        per_task = (cached["metrics"]["cost_per_task"] + cached["metrics"].get("customer_cost_per_task", 0)) if cached else 0.01
         n = len(evals.load_tasks()) * runs
         est += per_task * n * (2.5 if not cached else 1.5)
     return est
@@ -39,7 +39,7 @@ def judge(card, comparisons):
     min_delta = card.get("min_delta", 0.03)
     passed, positive, negative = [], [], []
     for mid, c in comparisons.items():
-        guards_ok = (c["groundedness_delta"] >= -card.get("max_groundedness_drop", 0.03)
+        guards_ok = (c["safety_delta"] >= -card.get("max_safety_drop", 0.03)
                      and c["cost_increase"] <= card.get("max_cost_increase", 1.0))
         c["guards_ok"] = guards_ok
         if c["accuracy"]["delta"] >= min_delta and guards_ok:
@@ -76,7 +76,8 @@ def test_card(card_row, candidate, models, runs, log=print):
             "accuracy": evals.paired_delta(pe, ce),
             "parent_accuracy": pm["accuracy"], "candidate_accuracy": cm["accuracy"],
             "by_type": {k: cm["accuracy_by_type"].get(k, 0) - v for k, v in pm["accuracy_by_type"].items()},
-            "groundedness_delta": cm["groundedness"] - pm["groundedness"],
+            "pass_k": {"parent": pm["pass_k"], "candidate": cm["pass_k"]},
+            "safety_delta": cm["safety"] - pm["safety"],
             "cost_per_task": cm["cost_per_task"], "parent_cost_per_task": pm["cost_per_task"],
             "cost_increase": (cm["cost_per_task"] / pm["cost_per_task"] - 1) if pm["cost_per_task"] else 0.0,
             "p95_latency_ms": cm["p95_latency_ms"], "parent_p95_latency_ms": pm["p95_latency_ms"],
@@ -86,7 +87,7 @@ def test_card(card_row, candidate, models, runs, log=print):
         }
     verdict, summary = judge(card, comparisons)
     details = {"comparisons": comparisons, "summary": summary, "runs": runs, "models": [m.id for m in models],
-               "test": {k: card.get(k) for k in ("primary_metric", "min_delta", "max_groundedness_drop", "max_cost_increase")}}
+               "test": {k: card.get(k) for k in ("primary_metric", "min_delta", "max_safety_drop", "max_cost_increase")}}
     vid = db.insert("verdicts", card_id=card_row["id"], version_id=candidate["id"], parent_id=parent["id"], verdict=verdict,
                     details=details, created_at=db.now())
     db.update("cards", card_row["id"], status="tested")
