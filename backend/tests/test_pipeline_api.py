@@ -120,3 +120,15 @@ def test_promotion_and_rollback_keep_one_reference():
     with pytest.raises(ValueError):
         decisions.rollback(ref["id"])
     assert len(db.q("SELECT id FROM versions WHERE status='reference'")) == 1
+
+
+def test_promotion_requeues_candidates_tested_on_old_reference():
+    from lineage import db, decisions, lineage_store
+    _cycle()
+    ref = lineage_store.reference()
+    vs = [v for v in db.q("SELECT * FROM verdicts ORDER BY id") if v["parent_id"] == ref["id"]]
+    decisions.decide(vs[0]["id"], "promote")
+    for s in vs[1:]:
+        assert db.one("SELECT decision FROM verdicts WHERE id=?", (s["id"],))["decision"] == "superseded"
+        assert db.one("SELECT status FROM cards WHERE id=?", (s["card_id"],))["status"] == "ready"
+        assert lineage_store.replicate(s["card_id"]) is not None or db.one("SELECT status FROM cards WHERE id=?", (s["card_id"],))["status"] == "already_in_reference"

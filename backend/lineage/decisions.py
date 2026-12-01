@@ -13,6 +13,7 @@ def decide(verdict_id, action, note=""):
         if v["parent_id"] != old["id"]:
             raise ValueError("the reference changed since this was tested; re-test it against the current reference")
         _swap_reference(old, v["version_id"])
+        _requeue_stale(old["id"], verdict_id)
         db.update("verdicts", verdict_id, published=1, decision="promoted", decided_at=db.now())
     elif action == "publish":
         db.update("versions", v["version_id"], status="archived")
@@ -29,6 +30,14 @@ def _swap_reference(old, new_id):
     """Activate the new reference before retiring the old, so there is never a moment with none."""
     db.update("versions", new_id, status="reference", promoted_at=db.now())
     db.update("versions", old["id"], status="retired")
+
+
+def _requeue_stale(old_ref_id, promoted_verdict_id):
+    """Other undecided candidates were tested against the retired reference: supersede them and requeue their cards."""
+    for s in db.q("SELECT * FROM verdicts WHERE decision IS NULL AND parent_id=? AND id!=?", (old_ref_id, promoted_verdict_id)):
+        db.update("verdicts", s["id"], decision="superseded", decided_at=db.now())
+        db.update("versions", s["version_id"], status="superseded")
+        db.update("cards", s["card_id"], status="ready")
 
 
 def rollback(version_id, note=""):

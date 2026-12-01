@@ -25,7 +25,7 @@ def replicate(card_id):
     if config == parent["config"]:
         db.update("cards", card_id, status="already_in_reference")
         return None
-    for v in db.q("SELECT id, config, label FROM versions"):
+    for v in db.q("SELECT id, config, label FROM versions WHERE status != 'superseded'"):
         if v["config"] == config:
             db.update("cards", card_id, status=f"duplicate_of_{v['label']}")
             return None
