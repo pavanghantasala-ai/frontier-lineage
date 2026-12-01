@@ -71,7 +71,7 @@ def eval_version(version, model, runs=2, force=False):
     if not force:
         for cached in db.q("SELECT * FROM evals WHERE version_id=? AND model_id=? AND runs=? ORDER BY id DESC",
                            (version["id"], model.id, runs)):
-            if cached["metrics"].get("fingerprint", model.fingerprint) == model.fingerprint:
+            if cached["metrics"].get("fingerprint") == model.fingerprint:
                 return cached
     metrics, per_task, samples, cost = run_suite(version["config"], model, runs)
     metrics["fingerprint"] = model.fingerprint
