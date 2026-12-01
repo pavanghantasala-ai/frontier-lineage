@@ -101,3 +101,22 @@ def test_seed_cards_do_not_claim_verbatim_fidelity():
     _cycle()
     cards = [c["data"] for c in db.q("SELECT data FROM cards")]
     assert cards and all(c["fidelity"] is None for c in cards)
+
+
+def test_promotion_and_rollback_keep_one_reference():
+    import pytest
+    from lineage import db, decisions, lineage_store
+    _cycle()
+    vs = db.q("SELECT * FROM verdicts ORDER BY id")
+    ref = lineage_store.reference()
+    decisions.decide(vs[0]["id"], "promote")
+    with pytest.raises(ValueError):
+        decisions.decide(vs[0]["id"], "promote")
+    stale = next((v for v in vs[1:] if v["parent_id"] == ref["id"]), None)
+    if stale:
+        with pytest.raises(ValueError):
+            decisions.decide(stale["id"], "promote")
+    decisions.rollback(ref["id"])
+    with pytest.raises(ValueError):
+        decisions.rollback(ref["id"])
+    assert len(db.q("SELECT id FROM versions WHERE status='reference'")) == 1

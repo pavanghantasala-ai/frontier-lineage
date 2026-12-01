@@ -6,10 +6,13 @@ def decide(verdict_id, action, note=""):
     v = db.one("SELECT * FROM verdicts WHERE id=?", (verdict_id,))
     if v is None:
         raise ValueError("verdict not found")
+    if v["decision"]:
+        raise ValueError(f"verdict already {v['decision']}")
     if action == "promote":
         old = lineage_store.reference()
-        db.update("versions", v["version_id"], status="reference", promoted_at=db.now())
-        db.update("versions", old["id"], status="retired")
+        if v["parent_id"] != old["id"]:
+            raise ValueError("the reference changed since this was tested; re-test it against the current reference")
+        _swap_reference(old, v["version_id"])
         db.update("verdicts", verdict_id, published=1, decision="promoted", decided_at=db.now())
     elif action == "publish":
         db.update("versions", v["version_id"], status="archived")
@@ -22,11 +25,18 @@ def decide(verdict_id, action, note=""):
     db.log("decision", verdict_id, f"{action}: {note}".strip(": "))
 
 
+def _swap_reference(old, new_id):
+    """Activate the new reference before retiring the old, so there is never a moment with none."""
+    db.update("versions", new_id, status="reference", promoted_at=db.now())
+    db.update("versions", old["id"], status="retired")
+
+
 def rollback(version_id, note=""):
     target = lineage_store.get(version_id)
     if target is None or not target["promoted_at"]:
         raise ValueError("can only roll back to a version that was the reference before")
     old = lineage_store.reference()
-    db.update("versions", version_id, status="reference", promoted_at=db.now())
-    db.update("versions", old["id"], status="retired")
+    if old["id"] == version_id:
+        raise ValueError(f"{target['label']} is already the reference")
+    _swap_reference(old, version_id)
     db.log("rollback", version_id, f"reference {old['label']} -> {target['label']}. {note}".strip())
