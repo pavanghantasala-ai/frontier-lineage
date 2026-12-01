@@ -7,4 +7,4 @@ web/dist/
 .pytest_cache/
 !backend/state/lineage.db
 web/public/data/
-backend/state/
+backend/state/*.db-*
