@@ -50,7 +50,7 @@ CLI:
 
 ```bash
 cd backend
-python -m lineage.cli cycle --models gpt-4.1-mini,qwen-local --runs 2 --max-cards 2   # add --live for live lab feeds
+python -m lineage.cli cycle --models gpt-4.1-mini,qwen-local --runs 2 --max-cards 2   # Qwen 1.5B on CPU: ~15 min per conversation at p95   # add --live for live lab feeds
 python -m lineage.cli verdicts
 python -m lineage.cli diff                                                  # Frontier Diff as Markdown
 python -m lineage.cli reset
@@ -69,7 +69,7 @@ cd web && npm run lint && npm run build
 
 `scripts/build_public.sh <out_dir>` exports a sanitized JSON snapshot of the lab (`python -m lineage.cli export`) and builds the web app in static mode (`VITE_STATIC=1`, hash routing, base path `VITE_BASE`, default `/lineage/`). The static build has no run, publish, promote or rollback controls and contains no article bodies or API keys.
 
-`.github/workflows/weekly.yml` runs every Monday: it starts Qwen 2.5 under Ollama, runs a live cycle on GPT-4.1-mini and Qwen, commits the lab state in `backend/state/lineage.db`, then rebuilds `pavanghantasala.com/lineage` by pushing to `pavan-site`. It needs two repo secrets: `OPENAI_API_KEY` and `SITE_TOKEN` (a fine-grained token with Contents read/write on `pavan-site`). Verdicts still need a human review in the private app before anything is promoted.
+`.github/workflows/weekly.yml` runs every Monday: it runs a live cycle on GPT-4.1-mini (plus Llama 3.3 70B on Groq when `GROQ_API_KEY` is set), commits the lab state in `backend/state/lineage.db`, then rebuilds `pavanghantasala.com/lineage` by pushing to `pavan-site`. Qwen runs locally only (too slow for a CI runner). It needs repo secrets `OPENAI_API_KEY` and `SITE_TOKEN` (a fine-grained token with Contents read/write on `pavan-site`); `GROQ_API_KEY` is optional. Verdicts still need a human review in the private app before anything is promoted.
 
 ### Reviewing a weekly cycle
 

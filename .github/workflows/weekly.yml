@@ -9,7 +9,7 @@ concurrency: weekly-cycle
 jobs:
   cycle:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,15 +17,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - run: pip install -r requirements.txt && (cd web && npm ci)
-      - name: Start Ollama with Qwen 2.5
-        run: |
-          curl -fsSL https://ollama.com/install.sh | sh
-          (ollama serve > /tmp/ollama.log 2>&1 &) ; sleep 5
-          ollama pull qwen2.5:1.5b
       - name: Run the cycle
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: cd backend && python -u -m lineage.cli cycle --models gpt-4.1-mini,qwen-local --runs 2 --max-cards 2 --live
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        # Qwen 2.5 1.5B on a CPU runner takes up to 15 min per conversation, so it runs locally, not here.
+        run: |
+          MODELS=gpt-4.1-mini
+          if [ -n "$GROQ_API_KEY" ]; then MODELS=$MODELS,llama-groq; fi
+          cd backend && python -u -m lineage.cli cycle --models $MODELS --runs 2 --max-cards 3 --live
       - name: Save lab state
         if: ${{ !cancelled() }}
         run: |
