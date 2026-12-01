@@ -98,7 +98,8 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     if (init?.method && init.method !== 'GET') throw new Error('This is a read-only view.')
     path = `${import.meta.env.BASE_URL}data/${path.replace(/^\/api\//, '')}.json`
   }
-  const token = localStorage.getItem('lineage_admin_token')
+  let token: string | null = null
+  try { token = localStorage.getItem('lineage_admin_token') } catch { /* storage blocked: browse without a token */ }
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers['X-Admin-Token'] = token
   const r = await fetch(path, { headers, ...init })
