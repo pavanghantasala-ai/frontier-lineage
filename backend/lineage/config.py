@@ -1,38 +1,34 @@
-"""The reference agent's behavior surface. Every technique the Replicator can test is a patch to this config."""
+"""The reference support agent's behavior surface. Every technique the Replicator can test is a patch to this config."""
 import copy
 
 DEFAULT_CONFIG = {
     "prompt": {
-        "system": "You are an assistant for Meridian Federal Bank employees. Answer the question using the documents provided.",
-        "quote_first": False,
-        "cite_sources": False,
-        "abstain_when_unsure": False,
+        "system": "You are a customer support agent for Skyline Air. Help the customer using your tools, following the policy below.",
+        "plan_first": False,
+        "agentic_reminders": False,
+        "think_guidance": False,
         "few_shot": 0,
     },
-    "retrieval": {"top_k": 3, "chunk_size": 120, "contextual_chunks": False, "query_rewrite": False},
-    "reasoning": {"self_check": False},
+    "tools": {"think": False, "detailed_descriptions": False},
+    "reasoning": {"policy_check": False},
     "model_params": {"temperature": 0.0, "max_tokens": 600},
 }
 
 KNOBS = {
     "prompt.system": (str, "The system prompt text."),
-    "prompt.quote_first": (bool, "Extract relevant quotes from the documents before answering (long-context quote extraction)."),
-    "prompt.cite_sources": (bool, "Require the answer to end with the document ids it used."),
-    "prompt.abstain_when_unsure": (bool, "Tell the model to say it can't find the answer when the documents don't contain it."),
-    "prompt.few_shot": (int, "Number of worked examples (0-3) included in the prompt."),
-    "retrieval.top_k": (int, "Number of chunks retrieved (1-10)."),
-    "retrieval.chunk_size": (int, "Chunk size in words (40-400)."),
-    "retrieval.contextual_chunks": (bool, "Prepend document title and section context to every chunk before indexing (contextual retrieval)."),
-    "retrieval.query_rewrite": (bool, "Have the model rewrite the question into a search query before retrieval."),
-    "reasoning.self_check": (bool, "A second model call verifies the draft answer against the documents and fixes it."),
+    "prompt.plan_first": (bool, "Write a short numbered plan of lookups and checks before the first tool call."),
+    "prompt.agentic_reminders": (bool, "Add persistence, tool-calling and planning reminders to the system prompt (GPT-4.1 prompting guide)."),
+    "prompt.think_guidance": (bool, "Add instructions and a worked example for when and how to use the think tool (needs tools.think)."),
+    "prompt.few_shot": (int, "Number of worked policy examples (0-2) included in the prompt."),
+    "tools.think": (bool, "Give the agent a 'think' tool: a no-op tool call where it can reason mid-task (Anthropic's think tool)."),
+    "tools.detailed_descriptions": (bool, "Use longer tool descriptions that state preconditions, units and common mistakes."),
+    "reasoning.policy_check": (bool, "Before any write action runs, a separate review call checks it against the policy and can block it."),
     "model_params.temperature": (float, "Sampling temperature (0-1)."),
-    "model_params.max_tokens": (int, "Max output tokens (100-2000)."),
+    "model_params.max_tokens": (int, "Max output tokens per turn (100-2000)."),
 }
 
 RANGES = {
-    "prompt.few_shot": (0, 3),
-    "retrieval.top_k": (1, 10),
-    "retrieval.chunk_size": (40, 400),
+    "prompt.few_shot": (0, 2),
     "model_params.temperature": (0.0, 1.0),
     "model_params.max_tokens": (100, 2000),
 }
@@ -66,6 +62,8 @@ def validate_patch(patch):
             lo, hi = RANGES[key]
             value = max(lo, min(hi, value))
         clean[key] = value
+    if clean.get("prompt.think_guidance"):
+        clean.setdefault("tools.think", True)
     return clean, errors
 
 

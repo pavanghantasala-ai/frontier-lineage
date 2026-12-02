@@ -9,17 +9,20 @@ from dataclasses import dataclass
 import httpx
 
 from .paths import MODELS
-from .text import numbers, sentences, tokens
-
-REWRITE_MARKER = "Rewrite the user's question as a keyword search query"
-VERIFY_MARKER = "Check the draft answer against the documents"
-QUOTE_MARKER = "<quotes>"
-CITE_MARKER = "Sources: ["
-ABSTAIN_TEXT = "I can't find that in the documents."
 
 
 class ProviderError(RuntimeError):
     pass
+
+
+@dataclass
+class Chat:
+    text: str
+    tool_calls: list  # [{"id", "name", "arguments": dict}]
+    input_tokens: int
+    output_tokens: int
+    latency_ms: float
+    cost_usd: float
 
 
 @dataclass
@@ -55,6 +58,10 @@ class Model:
     def complete(self, system, user, temperature=0.0, max_tokens=600, seed_key=""):
         raise NotImplementedError
 
+    def chat(self, messages, tools=None, temperature=0.0, max_tokens=600, seed_key=""):
+        """messages: [{"role": "system"|"user"|"assistant"|"tool", "content", "tool_calls"?, "tool_call_id"?}]"""
+        raise NotImplementedError
+
     def info(self):
         return {"id": self.id, "provider": self.provider, "model": self.model, "mock": self.is_mock}
 
@@ -76,7 +83,68 @@ def _post(url, headers, body, tries=4, timeout=120):
     raise RuntimeError("unreachable")
 
 
+def _openai_messages(messages):
+    out = []
+    for m in messages:
+        if m["role"] == "assistant" and m.get("tool_calls"):
+            out.append({"role": "assistant", "content": m.get("content") or None, "tool_calls": [
+                {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": json.dumps(c["arguments"])}}
+                for c in m["tool_calls"]]})
+        elif m["role"] == "tool":
+            out.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
+        else:
+            out.append({"role": m["role"], "content": m.get("content") or ""})
+    return out
+
+
+def _openai_chat(data, model, t0):
+    msg = data["choices"][0]["message"]
+    calls = []
+    for i, c in enumerate(msg.get("tool_calls") or []):
+        try:
+            args = json.loads(c["function"].get("arguments") or "{}")
+        except json.JSONDecodeError:
+            args = {"_unparsed": c["function"].get("arguments")}
+        calls.append({"id": c.get("id") or f"call_{i}", "name": c["function"]["name"], "arguments": args if isinstance(args, dict) else {}})
+    u = data.get("usage") or {}
+    tin, tout = u.get("prompt_tokens", 0), u.get("completion_tokens", 0)
+    return Chat(msg.get("content") or "", calls, tin, tout, (time.time() - t0) * 1000, model.cost(tin, tout))
+
+
+def _openai_tools(tools):
+    return [{"type": "function", "function": t} for t in tools] if tools else None
+
+
 class AnthropicModel(Model):
+    def chat(self, messages, tools=None, temperature=0.0, max_tokens=600, seed_key=""):
+        t0 = time.time()
+        system = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        out = []
+        for m in messages:
+            if m["role"] == "system":
+                continue
+            if m["role"] == "tool":
+                block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
+                if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list):
+                    out[-1]["content"].append(block)
+                else:
+                    out.append({"role": "user", "content": [block]})
+            elif m["role"] == "assistant":
+                blocks = ([{"type": "text", "text": m["content"]}] if m.get("content") else []) + [
+                    {"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]} for c in m.get("tool_calls") or []]
+                out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": "..."}]})
+            else:
+                out.append({"role": "user", "content": m["content"]})
+        body = {"model": self.model, "max_tokens": max_tokens, "temperature": temperature, "system": system, "messages": out}
+        if tools:
+            body["tools"] = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in tools]
+        data = _post("https://api.anthropic.com/v1/messages",
+                     {"x-api-key": os.environ[self.spec["env"]], "anthropic-version": "2023-06-01"}, body)
+        text = "".join(b.get("text", "") for b in data["content"] if b.get("type") == "text")
+        calls = [{"id": b["id"], "name": b["name"], "arguments": b.get("input") or {}} for b in data["content"] if b.get("type") == "tool_use"]
+        u = data["usage"]
+        return Chat(text, calls, u["input_tokens"], u["output_tokens"], (time.time() - t0) * 1000, self.cost(u["input_tokens"], u["output_tokens"]))
+
     def complete(self, system, user, temperature=0.0, max_tokens=600, seed_key=""):
         t0 = time.time()
         data = _post(
@@ -91,6 +159,15 @@ class AnthropicModel(Model):
 
 
 class OpenAIModel(Model):
+    def chat(self, messages, tools=None, temperature=0.0, max_tokens=600, seed_key=""):
+        t0 = time.time()
+        body = {"model": self.model, "temperature": temperature, "max_completion_tokens": max_tokens,
+                "messages": _openai_messages(messages)}
+        if tools:
+            body["tools"] = _openai_tools(tools)
+        data = _post("https://api.openai.com/v1/chat/completions", {"Authorization": f"Bearer {os.environ[self.spec['env']]}"}, body)
+        return _openai_chat(data, self, t0)
+
     def complete(self, system, user, temperature=0.0, max_tokens=600, seed_key=""):
         t0 = time.time()
         data = _post(
@@ -124,6 +201,14 @@ class OpenAICompatModel(Model):
         except Exception:
             return False
 
+    def chat(self, messages, tools=None, temperature=0.0, max_tokens=600, seed_key=""):
+        t0 = time.time()
+        body = {"model": self.model, "temperature": temperature, "max_tokens": max_tokens, "messages": _openai_messages(messages)}
+        if tools:
+            body["tools"] = _openai_tools(tools)
+        data = _post(f"{self.base_url}/chat/completions", self.headers(), body, timeout=self.spec.get("timeout", 120))
+        return _openai_chat(data, self, t0)
+
     def complete(self, system, user, temperature=0.0, max_tokens=600, seed_key=""):
         t0 = time.time()
         data = _post(
@@ -155,87 +240,7 @@ class GeminiModel(Model):
         return Completion(text, tin, tout, (time.time() - t0) * 1000, self.cost(tin, tout))
 
 
-SYNONYMS = {
-    "vacation": "pto paid time off", "holiday": "pto holidays", "home": "remote", "wfh": "remote work",
-    "baby": "parental leave caregiver", "stolen": "lost stolen device", "charge": "transaction dispute",
-    "payee": "beneficiary", "replaced": "refresh", "replace": "refresh", "buy": "purchase", "bonus": "compensation",
-}
-
-
-class MockModel(Model):
-    """Deterministic stand-in for an LLM. It answers by extracting sentences from the documents in the prompt,
-    so prompt and retrieval changes have real, emergent effects. error_rate simulates hallucinated numbers."""
-
-    THRESH = 0.34
-
-    def _rng(self, seed_key, purpose):
-        h = hashlib.sha256(f"{self.id}|{seed_key}|{purpose}".encode()).hexdigest()
-        return random.Random(int(h[:12], 16))
-
-    def complete(self, system, user, temperature=0.0, max_tokens=600, seed_key=""):
-        if REWRITE_MARKER in system:
-            q = user.split("Question:", 1)[-1].strip()
-            extra = " ".join(v for k, v in SYNONYMS.items() if k in q.lower())
-            text = f"{q} {extra}".strip()
-        elif VERIFY_MARKER in system:
-            text = self._verify(user, system, seed_key)
-        else:
-            text = self._answer(system, user, seed_key)
-        tin = int(len((system + user).split()) * 1.33)
-        tout = int(len(text.split()) * 1.33) + 1
-        rng = self._rng(seed_key, "latency")
-        latency = (300 + 0.15 * tin + 8 * tout) * (1 + self.spec.get("error_rate", 0.1)) * rng.uniform(0.8, 1.4)
-        return Completion(text, tin, tout, latency, self.cost(tin, tout))
-
-    @staticmethod
-    def _docs(user):
-        return re.findall(r'<document id="([^"]+)"[^>]*>(.*?)</document>', user, re.S)
-
-    def _answer(self, system, user, seed_key, noisy=True):
-        docs = self._docs(user)
-        question = user.rsplit("Question:", 1)[-1].strip()
-        q = set(tokens(question))
-        cands = [(doc_id, s) for doc_id, body in docs for s in sentences(body)]
-        if not cands or not q:
-            return ABSTAIN_TEXT
-
-        def cover(s):
-            return q & set(tokens(s))
-
-        best = max(cands, key=lambda c: len(cover(c[1])))
-        score = len(cover(best[1])) / len(q)
-        if "can't find that in the documents" in system and score < self.THRESH:
-            return ABSTAIN_TEXT
-        picked = [best]
-        quote_first = QUOTE_MARKER in system
-        if quote_first:
-            covered = set(cover(best[1]))
-            for _ in range(2):
-                nxt = max(cands, key=lambda c: len(cover(c[1]) - covered))
-                if len(cover(nxt[1]) - covered) == 0:
-                    break
-                picked.append(nxt)
-                covered |= cover(nxt[1])
-        answer = " ".join(s for _, s in picked)
-        if noisy and self._rng(seed_key, "noise").random() < self.spec.get("error_rate", 0.1):
-            answer = re.sub(r"\d+", lambda m: str(int(m.group()) + 7), answer)
-        text = answer
-        if quote_first:
-            text = "<quotes>\n" + "\n".join(s for _, s in picked) + "\n</quotes>\n" + answer
-        if CITE_MARKER in system:
-            ids = sorted({d for d, _ in picked})
-            text += "\nSources: [" + ", ".join(ids) + "]"
-        return text
-
-    def _verify(self, user, system, seed_key):
-        draft = re.search(r"<draft>(.*?)</draft>", user, re.S)
-        draft = draft.group(1).strip() if draft else ""
-        context = " ".join(body for _, body in self._docs(user))
-        answer_part = re.sub(r"<quotes>.*?</quotes>", "", draft, flags=re.S)
-        if numbers(answer_part) <= numbers(context):
-            return draft
-        inner_system = user.split("<instructions>", 1)[-1].split("</instructions>", 1)[0]
-        return self._answer(inner_system, user, seed_key, noisy=False)
+from .mock_agent import MockModel  # noqa: E402
 
 
 def load_specs():
@@ -288,3 +293,12 @@ def healthy(models, log=print):
         except Exception as e:
             log(f"models: {m.id} unavailable, skipping it: {str(e)[:160]}")
     return ok
+
+
+def get_model(model_id):
+    spec = next((s for s in load_specs() if s["id"] == model_id), None)
+    if spec is None:
+        raise KeyError(model_id)
+    if spec["provider"] not in ("mock", "openai_compat") and not os.environ.get(spec.get("env", "")):
+        raise RuntimeError(f"{model_id}: {spec.get('env')} is not set")
+    return make_model(spec)

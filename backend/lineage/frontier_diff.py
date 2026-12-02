@@ -11,7 +11,7 @@ def _card_view(v, cards):
         "card_id": v["card_id"], "title": card.get("title"), "lab": card.get("lab"), "url": card.get("url"),
         "claim": card.get("claim"), "config_patch": card.get("config_patch"), "fidelity": card.get("fidelity"),
         "models": {mid: {"delta": c["accuracy"]["delta"], "ci_low": c["accuracy"]["ci_low"], "ci_high": c["accuracy"]["ci_high"],
-                         "cost_increase": c["cost_increase"], "groundedness_delta": c["groundedness_delta"], "mock": c["mock"],
+                         "cost_increase": c["cost_increase"], "safety_delta": c["safety_delta"], "pass_k": c.get("pass_k"), "mock": c["mock"],
                          "regressions": len(c["regressions"])}
                    for mid, c in comps.items()},
         "summary": v["details"]["summary"], "version_id": v["version_id"], "parent_id": v["parent_id"],

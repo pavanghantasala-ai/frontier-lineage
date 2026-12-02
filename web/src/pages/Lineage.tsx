@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, STATIC, type Version } from '../api'
+import { api, pc, STATIC, type Version } from '../api'
+import Replay from './Replay'
 import { VerdictBadge } from './VerdictCard'
+
+const ROLE: Record<string, string> = { reference: 'champion', candidate: 'challenger', retired: 'ancestor', superseded: 'superseded', rejected: 'did not survive' }
 
 export default function Lineage() {
   const [vs, setVs] = useState<Version[] | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
   const [err, setErr] = useState('')
   const load = () => api.versions().then(setVs)
   useEffect(() => { load() }, [])
   if (!vs) return <p className="muted">Loading…</p>
 
-  const depth = (v: Version): number => {
-    const p = vs.find((x) => x.id === v.parent_id)
-    return p ? depth(p) + 1 : 0
-  }
-  const ordered: Version[] = []
-  const walk = (parent: number | null) => vs.filter((v) => v.parent_id === parent).forEach((v) => { ordered.push(v); walk(v.id) })
-  walk(null)
+  const ordered: { v: Version; depth: number }[] = []
+  const walk = (parent: number | null, depth: number) => vs.filter((v) => v.parent_id === parent).forEach((v) => { ordered.push({ v, depth }); walk(v.id, depth + 1) })
+  walk(null, 0)
   const models = Array.from(new Set(vs.flatMap((v) => Object.keys(v.scores))))
 
   const rollback = async (id: number) => {
@@ -27,26 +27,35 @@ export default function Lineage() {
   return (
     <div>
       <h1 style={{ marginTop: 18 }}>Lineage</h1>
-      <p className="sub">Every version of the reference agent: its parent, the claim that caused it, its diff and its accuracy per model.</p>
+      <p className="sub">
+        The family tree of my support agent. Each challenger applies one technique from a lab post to its parent; both are run on the
+        same simulated conversations and graded on the final booking database. pass^k is the share of scenarios passed on every run.
+      </p>
       {err && <div className="error">{err}</div>}
-      <div className="card">
-        <table>
-          <thead>
-            <tr><th>Version</th><th>Caused by</th><th>Diff</th>{models.map((m) => <th key={m} className="num">{m}</th>)}<th>Status</th><th></th></tr>
-          </thead>
-          <tbody>
-            {ordered.map((v) => (
-              <tr key={v.id}>
-                <td><span className="tree-indent">{'· '.repeat(depth(v))}{depth(v) ? '└ ' : ''}</span><b>{v.label}</b></td>
-                <td className="small">{v.card_id ? <Link to={`/claims/${v.card_id}`}>{v.lab}: {v.card_title}</Link> : <span className="muted">baseline</span>}</td>
-                <td><code className="small">{v.diff.map((d) => `${d.path}: ${JSON.stringify(d.from)} → ${JSON.stringify(d.to)}`).join('; ') || '—'}</code></td>
-                {models.map((m) => <td key={m} className="num">{v.scores[m] ? `${(v.scores[m].accuracy * 100).toFixed(0)}%` : '—'}</td>)}
-                <td><span className={`badge ${v.status}`}>{v.status}</span> <VerdictBadge v={v.verdict} /></td>
-                <td>{!STATIC && v.status === 'retired' && v.promoted_at && <button onClick={() => rollback(v.id)}>Roll back to this</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="tree">
+        {ordered.map(({ v, depth }) => (
+          <div key={v.id} className={`node ${v.status}`} style={{ marginLeft: depth * 28 }}>
+            <div className="row">
+              <b className="vlabel">{v.label}</b>
+              <span className={`badge ${v.status}`}>{ROLE[v.status] ?? v.status}</span>
+              <VerdictBadge v={v.verdict} />
+              <div className="grow small">
+                {v.card_id ? <Link to={`/claims/${v.card_id}`}>{v.lab}: {v.card_title}</Link> : <span className="muted">Base agent: the written policy and ten tools, nothing else</span>}
+              </div>
+              {v.parent_id && <button onClick={() => setOpen(open === v.id ? null : v.id)}>{open === v.id ? 'Hide replay' : 'Replay vs parent'}</button>}
+              {!STATIC && v.status === 'retired' && v.promoted_at && <button onClick={() => rollback(v.id)}>Roll back to this</button>}
+            </div>
+            {v.diff.length > 0 && (
+              <div className="chips">{v.diff.map((d) => <code key={d.path} className="chip">{d.path} = {JSON.stringify(d.to)}</code>)}</div>
+            )}
+            <div className="scores">
+              {models.filter((m) => v.scores[m]).map((m) => (
+                <span key={m} className="small"><b>{m}</b> pass^{v.scores[m].runs} {pc(v.scores[m].pass_k)} · per run {pc(v.scores[m].accuracy)} · safe {pc(v.scores[m].safety)}</span>
+              ))}
+            </div>
+            {open === v.id && v.parent_id && <Replay childId={v.id} parentId={v.parent_id} />}
+          </div>
+        ))}
       </div>
     </div>
   )

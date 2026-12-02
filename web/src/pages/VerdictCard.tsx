@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { pct, pts, type VerdictView } from '../api'
+import { pc, pct, pts, type VerdictView } from '../api'
 
 export function VerdictBadge({ v }: { v: string | null }) {
   if (!v) return null
@@ -12,9 +12,10 @@ export function ModelTable({ models }: { models: VerdictView['models'] }) {
       <thead>
         <tr>
           <th>Model</th>
-          <th className="num">Accuracy change</th>
+          <th className="num">Pass rate change</th>
           <th className="num">95% interval</th>
-          <th className="num">Groundedness</th>
+          <th className="num">pass^k</th>
+          <th className="num">Safety</th>
           <th className="num">Cost per task</th>
           <th className="num">Regressed tasks</th>
         </tr>
@@ -25,7 +26,8 @@ export function ModelTable({ models }: { models: VerdictView['models'] }) {
             <td>{id}{m.mock && <span className="muted small"> (mock)</span>}</td>
             <td className={`num ${m.delta > 0 ? 'pos' : m.delta < 0 ? 'neg' : ''}`}>{pts(m.delta)} pts</td>
             <td className="num muted">{pts(m.ci_low)} to {pts(m.ci_high)}</td>
-            <td className="num">{pts(m.groundedness_delta)} pts</td>
+            <td className="num">{m.pass_k ? `${pc(m.pass_k.parent)} → ${pc(m.pass_k.candidate)}` : '—'}</td>
+            <td className="num">{pts(m.safety_delta)} pts</td>
             <td className={`num ${m.cost_increase > 0.5 ? 'neg' : ''}`}>{pct(m.cost_increase)}</td>
             <td className="num">{m.regressions}</td>
           </tr>

@@ -6,10 +6,11 @@ from . import db
 from .config import KNOBS, validate_patch
 from .providers import available_models
 
-DEFAULT_TEST = {"primary_metric": "accuracy", "min_delta": 0.03, "max_groundedness_drop": 0.03, "max_cost_increase": 1.0}
+DEFAULT_TEST = {"primary_metric": "accuracy", "min_delta": 0.03, "max_safety_drop": 0.03, "max_cost_increase": 1.0}
 
 PROMPT = """You read posts from AI labs and decide whether they describe a technique that can be tested on a
-retrieval-augmented policy Q&A agent. The agent's behavior is controlled ONLY by these knobs:
+tool-using customer support agent (an airline agent that must follow a written policy while it looks up, changes,
+cancels and compensates bookings, tau-bench style). The agent's behavior is controlled ONLY by these knobs:
 {knobs}
 
 Return a single JSON object, no prose:
@@ -21,7 +22,7 @@ Return a single JSON object, no prose:
  "effort": "low"|"medium"|"high",
  "expected_impact": 1-5,
  "testable": bool,                 // true only if expressible with the knobs above
- "config_patch": {{"knob.name": value}},   // ONE technique, minimal change
+ "config_patch": {{"knob.name": value}},   // ONLY the knobs for the post's central technique, usually 1 (think tool + its guidance count as 1). Never model_params.
  "untestable_reason": str,
  "source_quotes": [str]}}           // up to 3 sentences copied VERBATIM from the post that support the claim
 
@@ -31,20 +32,18 @@ Post text:
 {text}"""
 
 RULES = [
-    (r"contextual retrieval|chunk-specific (explanatory )?context", {"retrieval.contextual_chunks": True},
-     "Adding document context to each chunk before indexing reduces retrieval failures."),
-    (r"extract (the )?(relevant )?quotes|quotes relevant to the question", {"prompt.quote_first": True},
-     "Extracting relevant quotes before answering improves long-document answers."),
-    (r"evaluator-optimizer|evaluates it and provides feedback|self-verif|self-check", {"reasoning.self_check": True},
-     "A second call that evaluates and corrects the draft improves answers."),
-    (r"lacks the information|say that it does not know|i don't know", {"prompt.abstain_when_unsure": True},
-     "Telling the model what to do when the context lacks the answer reduces guessing."),
-    (r"smallest set of high-signal tokens", {"retrieval.top_k": 2},
-     "Less but higher-signal context gives better results than filling the window."),
-    (r"multishot prompting|few-shot", {"prompt.few_shot": 3},
-     "A few worked examples in the prompt improve accuracy and consistency."),
-    (r"query rewrit|rewrite the query", {"retrieval.query_rewrite": True},
-     "Rewriting the user's question before retrieval improves recall."),
+    (r"think\W{0,2} tool|stop and think", {"tools.think": True, "prompt.think_guidance": True},
+     "A no-op think tool plus guidance on when to use it improves policy-heavy tool use."),
+    (r"approval policy|adversarially verif|evaluator-optimizer|self-verif", {"reasoning.policy_check": True},
+     "A separate review of each consequential action against the policy, before it runs, prevents violations."),
+    (r"persistence|keep going until|agentic reminders", {"prompt.agentic_reminders": True},
+     "Persistence, tool-calling and planning reminders in the system prompt improve agentic task completion."),
+    (r"tool descriptions|tool definitions", {"tools.detailed_descriptions": True},
+     "Clearer tool descriptions with preconditions and common mistakes reduce tool-use errors."),
+    (r"multishot prompting|few-shot|worked examples", {"prompt.few_shot": 2},
+     "A few worked examples in the prompt improve rule adherence and consistency."),
+    (r"plan(ning)? before|explicit planning", {"prompt.plan_first": True},
+     "Writing a plan before acting improves multi-step tool use."),
 ]
 
 
@@ -63,6 +62,31 @@ def extract_rules(item):
                     "config_patch": patch, "untestable_reason": "", "source_quotes": _sentences_with(item["text"], pattern),
                     "extractor": "rules"}
     return {"is_technique": False, "title": item["title"], "extractor": "rules"}
+
+
+def rule_patch(text):
+    for pattern, patch, _ in RULES:
+        if re.search(pattern, text, re.I):
+            return dict(patch)
+    return None
+
+
+def narrow(card):
+    """LLMs tend to bundle every idea in a post into one patch, which makes the test unattributable.
+    Keep one technique: the known mapping for the card's own claim, otherwise mark it untestable."""
+    patch = card.get("config_patch") or {}
+    if not patch:
+        return card
+    known = rule_patch(" ".join(str(card.get(k, "")) for k in ("title", "claim", "mechanism")))
+    bundled = (len(patch) > 2 or any(k.startswith("model_params.") for k in patch)
+               or ("prompt.system" in patch and len(patch) > 1))
+    if known and set(patch) != set(known):
+        card["llm_patch"], card["config_patch"] = patch, known
+        card["patch_note"] = "Narrowed to the single technique named in the claim."
+    elif bundled:
+        card["llm_patch"], card["config_patch"] = patch, {}
+        card["untestable_reason"] = "The extracted change bundled several techniques, so a result couldn't be attributed to one."
+    return card
 
 
 def extract_llm(item, model):
@@ -111,6 +135,7 @@ def extract_item(item, log=print):
     if not card.get("is_technique"):
         db.update("items", item["id"], status="not_technique")
         return None
+    narrow(card)
     patch, errors = validate_patch(card.get("config_patch"))
     card["config_patch"] = patch
     if errors:

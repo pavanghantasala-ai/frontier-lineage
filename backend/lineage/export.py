@@ -30,6 +30,9 @@ def export(out):
         card["item"] = {k: card["item"][k] for k in PUBLIC_ITEM_FIELDS} if card["item"] else None
         _write(out, f"cards/{c['id']}", card)
     _write(out, "versions", api.versions())
+    for v in db.q("SELECT id FROM versions"):
+        _write(out, f"versions/{v['id']}", api.version(v["id"]))
+    _write(out, "picks", api.list_picks())
     _write(out, "items", api.items())
     _write(out, "ledger", [_public_entry(e) for e in api.ledger()])
     return out

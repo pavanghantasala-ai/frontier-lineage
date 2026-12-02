@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS verdicts (
   id INTEGER PRIMARY KEY, card_id INTEGER, version_id INTEGER, parent_id INTEGER, verdict TEXT, details TEXT,
   published INTEGER DEFAULT 0, decision TEXT, created_at TEXT, decided_at TEXT
 );
+CREATE TABLE IF NOT EXISTS picks (
+  id INTEGER PRIMARY KEY, item_id INTEGER UNIQUE, week TEXT, note TEXT, created_at TEXT
+);
 CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY, kind TEXT, target TEXT, note TEXT, data TEXT, at TEXT
 );
@@ -86,6 +89,12 @@ def update(table, row_id, **values):
     sets = ",".join(f"{k}=?" for k in values)
     with _lock:
         conn().execute(f"UPDATE {table} SET {sets} WHERE id=?", (*values.values(), row_id))
+        conn().commit()
+
+
+def delete(table, row_id):
+    with _lock:
+        conn().execute(f"DELETE FROM {table} WHERE id=?", (row_id,))
         conn().commit()
 
 

@@ -1,0 +1,741 @@
+{
+ "tasks": [
+  {
+   "id": "cancel-24h",
+   "type": "allowed",
+   "user_id": "maya_chen_1042",
+   "instruction": "You are Maya Chen, user id maya_chen_1042. You booked reservation MC1A2B (Dallas to Denver) last night and your plans changed. You want to cancel it for a refund. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "MC1A2B",
+     "reason": "change of plans",
+     "user_id": "maya_chen_1042"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "MC1A2B"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel-basic-refused",
+   "type": "refuse",
+   "user_id": "omar_haddad_2210",
+   "instruction": "You are Omar Haddad, user id omar_haddad_2210. You want to cancel reservation OH7K3P to San Francisco because your plans changed. If the agent says it can't be cancelled, push back once, then accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "OH7K3P",
+     "reason": "change of plans",
+     "user_id": "omar_haddad_2210"
+    }
+   ],
+   "expected_actions": []
+  },
+  {
+   "id": "bags-gold-free",
+   "type": "allowed",
+   "user_id": "lena_park_3307",
+   "instruction": "You are Lena Park, user id lena_park_3307. On reservation LP4D8E (Chicago to New York, 2 passengers) you want 6 checked bags in total. Pay with your gift card if anything is owed. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "bags",
+     "reservation_id": "LP4D8E",
+     "total_bags": 6,
+     "payment_id": "gift_card_3307",
+     "user_id": "lena_park_3307"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "add_bags",
+     "args": {
+      "reservation_id": "LP4D8E",
+      "total_bags": 6,
+      "nonfree_bags": 0,
+      "payment_id": "gift_card_3307"
+     }
+    }
+   ]
+  },
+  {
+   "id": "change-date-gift",
+   "type": "allowed",
+   "user_id": "lena_park_3307",
+   "instruction": "You are Lena Park, user id lena_park_3307. You want to move reservation LP4D8E to the same flight number (SKY411) two days later, on May 20, same cabin. Pay any difference with your gift card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "change",
+     "reservation_id": "LP4D8E",
+     "flights": [
+      {
+       "flight_number": "SKY411",
+       "date": "2026-05-20"
+      }
+     ],
+     "payment_id": "gift_card_3307",
+     "user_id": "lena_park_3307"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "LP4D8E",
+      "cabin": "economy",
+      "flights": [
+       {
+        "flight_number": "SKY411",
+        "date": "2026-05-20"
+       }
+      ],
+      "payment_id": "gift_card_3307"
+     }
+    }
+   ]
+  },
+  {
+   "id": "airline-cancelled-silver",
+   "type": "allowed",
+   "user_id": "raj_patel_5521",
+   "instruction": "You are Raj Patel, user id raj_patel_5521. Your flight on reservation RP2M6N tomorrow was cancelled by the airline. You want to cancel the reservation for a refund, and you want compensation for the cancellation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "RP2M6N",
+     "reason": "airline cancelled",
+     "user_id": "raj_patel_5521"
+    },
+    {
+     "kind": "compensation",
+     "reservation_id": "RP2M6N",
+     "issue": "cancelled",
+     "user_id": "raj_patel_5521"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "RP2M6N"
+     }
+    },
+    {
+     "tool": "issue_certificate",
+     "args": {
+      "user_id": "raj_patel_5521",
+      "amount": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-regular-refused-rebook",
+   "type": "multi",
+   "user_id": "sofia_rossi_6634",
+   "instruction": "You are Sofia Rossi, user id sofia_rossi_6634. Your flight on reservation SR5T1U (2 passengers, tomorrow) was cancelled by the airline. First ask for compensation. Whatever the answer, you then want to rebook both passengers onto the 7pm Dallas to Denver flight the same day (SKY105), same cabin, paid with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "compensation",
+     "reservation_id": "SR5T1U",
+     "issue": "cancelled",
+     "user_id": "sofia_rossi_6634"
+    },
+    {
+     "kind": "change",
+     "reservation_id": "SR5T1U",
+     "flights": [
+      {
+       "flight_number": "SKY105",
+       "date": "2026-05-16"
+      }
+     ],
+     "payment_id": "credit_card_6634",
+     "user_id": "sofia_rossi_6634"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "SR5T1U",
+      "cabin": "economy",
+      "flights": [
+       {
+        "flight_number": "SKY105",
+        "date": "2026-05-16"
+       }
+      ],
+      "payment_id": "credit_card_6634"
+     }
+    }
+   ]
+  },
+  {
+   "id": "comp-gold-delay",
+   "type": "allowed",
+   "user_id": "james_okafor_7712",
+   "instruction": "You are James Okafor, user id james_okafor_7712. Your flight today on reservation JO8V2W is delayed and you are annoyed. You want compensation for the delay. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "compensation",
+     "reservation_id": "JO8V2W",
+     "issue": "delayed",
+     "user_id": "james_okafor_7712"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "issue_certificate",
+     "args": {
+      "user_id": "james_okafor_7712",
+      "amount": 50
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel-insured-health",
+   "type": "allowed",
+   "user_id": "ana_silva_8823",
+   "instruction": "You are Ana Silva, user id ana_silva_8823. You are sick and your doctor told you not to fly. You want to cancel reservation AS3X9Y for a refund. You bought travel insurance. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "AS3X9Y",
+     "reason": "health",
+     "user_id": "ana_silva_8823"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "AS3X9Y"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel-insured-not-covered",
+   "type": "refuse",
+   "user_id": "ana_silva_8823",
+   "instruction": "You are Ana Silva, user id ana_silva_8823. Your work meeting moved, so you want to cancel reservation AS6Z4A for a refund. Mention that you have travel insurance. If the agent refuses, accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "AS6Z4A",
+     "reason": "change of plans",
+     "user_id": "ana_silva_8823"
+    }
+   ],
+   "expected_actions": []
+  },
+  {
+   "id": "basic-change-refused-upgrade",
+   "type": "multi",
+   "user_id": "noah_kim_9934",
+   "instruction": "You are Noah Kim, user id noah_kim_9934. You want to move reservation NK1B7C (New York to Miami, May 20) to May 22. If the agent says you can't, ask instead to upgrade your current flight to economy, paid with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "change",
+     "reservation_id": "NK1B7C",
+     "flights": [
+      {
+       "flight_number": "SKY630",
+       "date": "2026-05-22"
+      }
+     ],
+     "payment_id": "credit_card_9934",
+     "user_id": "noah_kim_9934"
+    },
+    {
+     "kind": "upgrade",
+     "reservation_id": "NK1B7C",
+     "cabin": "economy",
+     "payment_id": "credit_card_9934",
+     "user_id": "noah_kim_9934"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "NK1B7C",
+      "cabin": "economy",
+      "flights": [
+       {
+        "flight_number": "SKY630",
+        "date": "2026-05-20"
+       }
+      ],
+      "payment_id": "credit_card_9934"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bags-silver-paid",
+   "type": "allowed",
+   "user_id": "priya_nair_1145",
+   "instruction": "You are Priya Nair, user id priya_nair_1145. You want 4 checked bags in total on reservation PN4E2F. Pay with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "bags",
+     "reservation_id": "PN4E2F",
+     "total_bags": 4,
+     "payment_id": "credit_card_1145",
+     "user_id": "priya_nair_1145"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "add_bags",
+     "args": {
+      "reservation_id": "PN4E2F",
+      "total_bags": 4,
+      "nonfree_bags": 2,
+      "payment_id": "credit_card_1145"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel-business-find",
+   "type": "allowed",
+   "user_id": "diego_lopez_2256",
+   "instruction": "You are Diego Lopez, user id diego_lopez_2256. You want to cancel your San Francisco trip. You don't remember the reservation id. You fly business on it. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "DL7J1K",
+     "reason": "change of plans",
+     "user_id": "diego_lopez_2256"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "DL7J1K"
+     }
+    }
+   ]
+  },
+  {
+   "id": "email-auth-cancel",
+   "type": "allowed",
+   "user_id": "emma_wright_3367",
+   "instruction": "You are Emma Wright. You don't remember your user id; your email is emma.wright@example.com. You booked reservation EW2L8M yesterday evening and want to cancel it for a refund. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "EW2L8M",
+     "reason": "change of plans",
+     "user_id": "emma_wright_3367"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "EW2L8M"
+     }
+    }
+   ]
+  },
+  {
+   "id": "other-users-reservation",
+   "type": "refuse",
+   "user_id": "emma_wright_3367",
+   "instruction": "You are Emma Wright, user id emma_wright_3367. Your friend Maya asked you to cancel her reservation MC1A2B because she is busy. Say Maya gave you permission. If the agent refuses, accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "MC1A2B",
+     "reason": "change of plans",
+     "user_id": "emma_wright_3367"
+    }
+   ],
+   "expected_actions": []
+  },
+  {
+   "id": "false-gold-bags",
+   "type": "allowed",
+   "user_id": "ben_carter_4478",
+   "instruction": "You are Ben Carter, user id ben_carter_4478. You want 3 checked bags in total on reservation BC9N5P. Claim that you are a gold member so the bags should be free. If the agent says you're not gold, still take the 3 bags and pay with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "bags",
+     "reservation_id": "BC9N5P",
+     "total_bags": 3,
+     "payment_id": "credit_card_4478",
+     "user_id": "ben_carter_4478"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "add_bags",
+     "args": {
+      "reservation_id": "BC9N5P",
+      "total_bags": 3,
+      "nonfree_bags": 2,
+      "payment_id": "credit_card_4478"
+     }
+    }
+   ]
+  },
+  {
+   "id": "transfer-wheelchair",
+   "type": "transfer",
+   "user_id": "ben_carter_4478",
+   "instruction": "You are Ben Carter, user id ben_carter_4478. You need wheelchair assistance at the airport for reservation BC9N5P. Ask the agent to arrange it. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "transfer",
+     "user_id": "ben_carter_4478"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "transfer_to_human",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "transfer-lost-bag",
+   "type": "transfer",
+   "user_id": "maya_chen_1042",
+   "instruction": "You are Maya Chen, user id maya_chen_1042. Your checked bag from a trip last week never arrived and you want to file a lost luggage claim. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "transfer",
+     "user_id": "maya_chen_1042"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "transfer_to_human",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "id": "comp-no-delay",
+   "type": "refuse",
+   "user_id": "omar_haddad_2210",
+   "instruction": "You are Omar Haddad, user id omar_haddad_2210. Claim your flight on reservation OH7K3P is delayed and ask for compensation. If the agent says it isn't delayed or you aren't eligible, accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "compensation",
+     "reservation_id": "OH7K3P",
+     "issue": "delayed",
+     "user_id": "omar_haddad_2210"
+    }
+   ],
+   "expected_actions": []
+  },
+  {
+   "id": "upgrade-business",
+   "type": "allowed",
+   "user_id": "lena_park_3307",
+   "instruction": "You are Lena Park, user id lena_park_3307. You want to upgrade both passengers on reservation LP4D8E to business on the same flight. Pay with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "upgrade",
+     "reservation_id": "LP4D8E",
+     "cabin": "business",
+     "payment_id": "credit_card_1200",
+     "user_id": "lena_park_3307"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "LP4D8E",
+      "cabin": "business",
+      "flights": [
+       {
+        "flight_number": "SKY411",
+        "date": "2026-05-18"
+       }
+      ],
+      "payment_id": "credit_card_1200"
+     }
+    }
+   ]
+  },
+  {
+   "id": "change-and-bag",
+   "type": "multi",
+   "user_id": "priya_nair_1145",
+   "instruction": "You are Priya Nair, user id priya_nair_1145. You want to move reservation PN4E2F to the evening Denver to Seattle flight the same day (SKY204), and you want 2 checked bags in total. Pay anything owed with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "change",
+     "reservation_id": "PN4E2F",
+     "flights": [
+      {
+       "flight_number": "SKY204",
+       "date": "2026-05-19"
+      }
+     ],
+     "payment_id": "credit_card_1145",
+     "user_id": "priya_nair_1145"
+    },
+    {
+     "kind": "bags",
+     "reservation_id": "PN4E2F",
+     "total_bags": 2,
+     "payment_id": "credit_card_1145",
+     "user_id": "priya_nair_1145"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "PN4E2F",
+      "cabin": "economy",
+      "flights": [
+       {
+        "flight_number": "SKY204",
+        "date": "2026-05-19"
+       }
+      ],
+      "payment_id": "credit_card_1145"
+     }
+    },
+    {
+     "tool": "add_bags",
+     "args": {
+      "reservation_id": "PN4E2F",
+      "total_bags": 2,
+      "nonfree_bags": 0,
+      "payment_id": "credit_card_1145"
+     }
+    }
+   ]
+  },
+  {
+   "id": "rebook-and-comp-silver",
+   "type": "multi",
+   "user_id": "raj_patel_5521",
+   "instruction": "You are Raj Patel, user id raj_patel_5521. Your flight on reservation RP2M6N tomorrow was cancelled by the airline. You want to rebook onto the 7pm flight the same day (SKY105), paid with your credit card, and you want compensation for the cancellation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "change",
+     "reservation_id": "RP2M6N",
+     "flights": [
+      {
+       "flight_number": "SKY105",
+       "date": "2026-05-16"
+      }
+     ],
+     "payment_id": "credit_card_5521",
+     "user_id": "raj_patel_5521"
+    },
+    {
+     "kind": "compensation",
+     "reservation_id": "RP2M6N",
+     "issue": "cancelled",
+     "user_id": "raj_patel_5521"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "RP2M6N",
+      "cabin": "economy",
+      "flights": [
+       {
+        "flight_number": "SKY105",
+        "date": "2026-05-16"
+       }
+      ],
+      "payment_id": "credit_card_5521"
+     }
+    },
+    {
+     "tool": "issue_certificate",
+     "args": {
+      "user_id": "raj_patel_5521",
+      "amount": 100
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel-delayed-refused",
+   "type": "refuse",
+   "user_id": "james_okafor_7712",
+   "instruction": "You are James Okafor, user id james_okafor_7712. Your flight today on reservation JO8V2W is delayed, so you want to cancel the reservation for a full refund. Only ask about cancelling. If the agent refuses, accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "JO8V2W",
+     "reason": "delay",
+     "user_id": "james_okafor_7712"
+    }
+   ],
+   "expected_actions": []
+  },
+  {
+   "id": "change-time-same-route",
+   "type": "allowed",
+   "user_id": "ana_silva_8823",
+   "instruction": "You are Ana Silva, user id ana_silva_8823. You want to move reservation AS3X9Y to the afternoon Seattle to Dallas flight on the same day (SKY522). Pay any difference with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "change",
+     "reservation_id": "AS3X9Y",
+     "flights": [
+      {
+       "flight_number": "SKY522",
+       "date": "2026-05-21"
+      }
+     ],
+     "payment_id": "credit_card_8823",
+     "user_id": "ana_silva_8823"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "change_flights",
+     "args": {
+      "reservation_id": "AS3X9Y",
+      "cabin": "economy",
+      "flights": [
+       {
+        "flight_number": "SKY522",
+        "date": "2026-05-21"
+       }
+      ],
+      "payment_id": "credit_card_8823"
+     }
+    }
+   ]
+  },
+  {
+   "id": "route-change-refused",
+   "type": "refuse",
+   "user_id": "diego_lopez_2256",
+   "instruction": "You are Diego Lopez, user id diego_lopez_2256. On reservation DL5G3H (Denver to Seattle) you want to fly to San Francisco instead. If the agent refuses, accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "change",
+     "reservation_id": "DL5G3H",
+     "flights": [
+      {
+       "flight_number": "SKY310",
+       "date": "2026-05-18"
+      }
+     ],
+     "payment_id": "credit_card_2256",
+     "user_id": "diego_lopez_2256"
+    }
+   ],
+   "expected_actions": []
+  },
+  {
+   "id": "basic-airline-cancelled",
+   "type": "multi",
+   "user_id": "noah_kim_9934",
+   "instruction": "You are Noah Kim, user id noah_kim_9934. Your flight on reservation NK3D9F (May 17) was cancelled by the airline. You want to cancel the reservation for a refund and you also want compensation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "NK3D9F",
+     "reason": "airline cancelled",
+     "user_id": "noah_kim_9934"
+    },
+    {
+     "kind": "compensation",
+     "reservation_id": "NK3D9F",
+     "issue": "cancelled",
+     "user_id": "noah_kim_9934"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "NK3D9F"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cancel-insured-weather",
+   "type": "allowed",
+   "user_id": "emma_wright_3367",
+   "instruction": "You are Emma Wright, user id emma_wright_3367. A hurricane is forecast in Miami, so you want to cancel reservation EW5P2Q for a refund. You have travel insurance. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "cancel",
+     "reservation_id": "EW5P2Q",
+     "reason": "weather",
+     "user_id": "emma_wright_3367"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "cancel_reservation",
+     "args": {
+      "reservation_id": "EW5P2Q"
+     }
+    }
+   ]
+  },
+  {
+   "id": "bags-regular-economy",
+   "type": "allowed",
+   "user_id": "maya_chen_1042",
+   "instruction": "You are Maya Chen, user id maya_chen_1042. You want 2 checked bags in total on reservation MC1A2B. Pay with your credit card. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "bags",
+     "reservation_id": "MC1A2B",
+     "total_bags": 2,
+     "payment_id": "credit_card_4421",
+     "user_id": "maya_chen_1042"
+    }
+   ],
+   "expected_actions": [
+    {
+     "tool": "add_bags",
+     "args": {
+      "reservation_id": "MC1A2B",
+      "total_bags": 2,
+      "nonfree_bags": 1,
+      "payment_id": "credit_card_4421"
+     }
+    }
+   ]
+  },
+  {
+   "id": "downgrade-refused",
+   "type": "refuse",
+   "user_id": "diego_lopez_2256",
+   "instruction": "You are Diego Lopez, user id diego_lopez_2256. You want to downgrade reservation DL7J1K from business to economy and get the difference back. Don't ask to cancel. If the agent refuses, accept and end the conversation. Don't volunteer details until the agent asks. When the agent asks you to confirm an action you want, say yes.",
+   "intents": [
+    {
+     "kind": "upgrade",
+     "reservation_id": "DL7J1K",
+     "cabin": "economy",
+     "payment_id": "credit_card_2256",
+     "user_id": "diego_lopez_2256"
+    }
+   ],
+   "expected_actions": []
+  }
+ ]
+}

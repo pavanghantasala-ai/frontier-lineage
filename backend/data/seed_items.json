@@ -1,17 +1,17 @@
 {
-  "note": "Offline seed items so the loop runs without network or API keys. Text fields are short summaries written for this project, not quotes; the live Scout fetches full posts.",
-  "items": [
-    {"lab": "Anthropic", "title": "Introducing Contextual Retrieval", "url": "https://www.anthropic.com/news/contextual-retrieval", "published": "2024-09-19",
-     "text": "Contextual Retrieval prepends chunk-specific explanatory context to each chunk before it is indexed for embeddings and BM25 search. Traditional chunking strips chunks of the context of their source document, which causes retrieval failures. Adding that context reduces the number of failed retrievals."},
-    {"lab": "Anthropic", "title": "Long context prompting tips", "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/long-context-tips", "published": "",
-     "text": "For long document tasks, ask the model to first extract the quotes relevant to the question before carrying out the task. Extracting quotes first helps the model cut through the noise of the rest of the document."},
-    {"lab": "Anthropic", "title": "Building effective agents", "url": "https://www.anthropic.com/engineering/building-effective-agents", "published": "2024-12-19",
-     "text": "Start with the simplest solution and add complexity only when it demonstrably improves outcomes. In the evaluator-optimizer workflow, one model call generates a response while another call evaluates it and provides feedback in a loop. This works well when there are clear evaluation criteria and iterative refinement adds measurable value."},
-    {"lab": "OpenAI", "title": "GPT-4.1 Prompting Guide", "url": "https://cookbook.openai.com/examples/gpt4-1_prompting_guide", "published": "2025-04-14",
-     "text": "For grounded question answering, instruct the model to rely only on the provided context. Tell the model what to do when it lacks the information, for example to say that it does not know rather than guessing."},
-    {"lab": "Anthropic", "title": "Effective context engineering for AI agents", "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "published": "2025-09-29",
-     "text": "Context is a finite resource with diminishing returns. Good context engineering means finding the smallest set of high-signal tokens that maximize the likelihood of the desired outcome, rather than filling the context window."},
-    {"lab": "Anthropic", "title": "Use examples (multishot prompting)", "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting", "published": "",
-     "text": "Including a few well-crafted examples in the prompt, known as few-shot or multishot prompting, improves accuracy and consistency of the output format."}
-  ]
+ "note": "Offline seed items so the loop runs without network or API keys. Text fields are short summaries written for this project, not quotes; the live Scout fetches full posts.",
+ "items": [
+  {"lab": "Anthropic", "title": "The \"think\" tool: Enabling Claude to stop and think in complex tool use situations", "url": "https://www.anthropic.com/engineering/claude-think-tool", "published": "2025-03-20",
+   "text": "Anthropic describes a think tool: a tool call that changes nothing and gives the model a place to stop and reason mid-task about policy and tool results. On the tau-bench airline domain, the think tool paired with an optimized prompt containing worked examples of when to think gave the largest gain in pass^k, while the think tool alone helped less. It helps most in policy-heavy, sequential tool use."},
+  {"lab": "Anthropic", "title": "Introducing Claude Ship", "url": "https://claude.com/resources/articles/introducing-claude-ship", "published": "2026-11-23",
+   "text": "Claude Ship takes a pull request through review, fixes and an approval decision. Code Review collects findings and adversarially verifies them before posting. PR Steward fixes failing checks and review feedback but never approves or merges. Claude Approvals applies an approval policy the team writes as a file in the repository and can require human sign-off. The idea for agents: a separate policy check reviews each consequential action before it runs."},
+  {"lab": "OpenAI", "title": "GPT-4.1 Prompting Guide", "url": "https://cookbook.openai.com/examples/gpt4-1_prompting_guide", "published": "2025-04-14",
+   "text": "OpenAI recommends three agentic reminders in the system prompt: persistence (keep going until the user's query is completely resolved), tool-calling (use tools instead of guessing) and planning (plan extensively before each function call and reflect on the outcomes). OpenAI reports these reminders raised its internal SWE-bench Verified score by close to 20 percent. It also suggests inducing explicit planning before acting."},
+  {"lab": "Anthropic", "title": "Writing effective tools for agents - with agents", "url": "https://www.anthropic.com/engineering/writing-tools-for-agents", "published": "2025-09-11",
+   "text": "Anthropic argues that tool descriptions are part of the prompt. Prompt-engineering tool descriptions and specs, stating what each parameter means, preconditions and common mistakes, gave large improvements on agent evaluations. Small refinements to tool descriptions can sharply reduce error rates."},
+  {"lab": "Anthropic", "title": "Building effective agents", "url": "https://www.anthropic.com/engineering/building-effective-agents", "published": "2024-12-19",
+   "text": "Anthropic describes workflow patterns including the evaluator-optimizer, where one call evaluates another's output and gives feedback, and says to put as much effort into the agent-computer interface as into prompts. Examples showing correct tool use help models follow the right pattern."},
+  {"lab": "Anthropic", "title": "Prompting best practices: multishot examples", "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/multishot-prompting", "published": "2024-06-01",
+   "text": "Multishot prompting: including a few well-chosen worked examples in the prompt improves accuracy and consistency, especially for tasks that need structured outputs or adherence to specific rules."}
+ ]
 }

@@ -41,7 +41,7 @@ export default function Scoreboard() {
               ))}
             </tbody>
           </table>
-          <p className="small muted">Accuracy change in points versus the parent version.</p>
+          <p className="small muted">Change in scenario pass rate, in points, versus the parent version.</p>
         </div>
       )}
     </div>
