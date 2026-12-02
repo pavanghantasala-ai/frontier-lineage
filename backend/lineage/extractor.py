@@ -78,8 +78,9 @@ def narrow(card):
     if not patch:
         return card
     known = rule_patch(" ".join(str(card.get(k, "")) for k in ("title", "claim", "mechanism")))
-    bundled = len(patch) > 2 or any(k.startswith("model_params.") for k in patch)
-    if known and (bundled or not set(patch) & set(known)):
+    bundled = (len(patch) > 2 or any(k.startswith("model_params.") for k in patch)
+               or ("prompt.system" in patch and len(patch) > 1))
+    if known and set(patch) != set(known):
         card["llm_patch"], card["config_patch"] = patch, known
         card["patch_note"] = "Narrowed to the single technique named in the claim."
     elif bundled:

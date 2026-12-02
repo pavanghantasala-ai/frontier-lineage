@@ -84,3 +84,8 @@ def test_extractor_narrows_bundled_patches():
     assert c["config_patch"] == {}
     c = narrow({"title": "x", "claim": "y", "mechanism": "", "config_patch": {"prompt.few_shot": 2}})
     assert c["config_patch"] == {"prompt.few_shot": 2}
+    c = narrow({"title": "Multishot prompting", "claim": "Worked examples help", "mechanism": "",
+                "config_patch": {"prompt.system": "You are a strict agent.", "prompt.few_shot": 2}})
+    assert c["config_patch"] == {"prompt.few_shot": 2}
+    c = narrow({"title": "x", "claim": "y", "mechanism": "", "config_patch": {"prompt.system": "Be strict.", "tools.think": True}})
+    assert c["config_patch"] == {}

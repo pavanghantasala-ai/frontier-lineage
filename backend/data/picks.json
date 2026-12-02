@@ -2,7 +2,7 @@
  "note": "Curated weekly reading picks. Notes are written in the first person and are meant to be edited.",
  "picks": [
   {"week": "2026-W48", "url": "https://claude.com/resources/articles/introducing-claude-ship",
-   "note": "Anthropic puts a written approval policy between an agent and anything consequential: Claude Approvals decides what needs a person, and Code Review checks its own findings before posting. I'm testing the same idea on my support agent: a separate policy review before every write."},
+   "note": "Anthropic puts a written approval policy between an agent and anything consequential: Claude Approvals decides what needs a person, and Code Review checks its own findings before posting. The closest thing I can test on a support agent is a separate policy review before every write. That challenger comes from Anthropic's \"Building effective agents\" post, since Claude Ship itself is about pull requests."},
   {"week": "2026-W48", "url": "https://www.anthropic.com/engineering/claude-think-tool",
    "note": "Older, but it's the best evidence that a tiny change (a tool that does nothing) moves tau-bench pass^k. Anthropic found it works best with guidance on when to think. My agent is tau-bench style, so this is the first thing to try."},
   {"week": "2026-W48", "url": "https://cookbook.openai.com/examples/gpt4-1_prompting_guide",
